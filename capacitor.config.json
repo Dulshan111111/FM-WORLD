@@ -3,6 +3,9 @@
   "appName": "LankaDrive Radio",
   "webDir": "www",
   "backgroundColor": "#090b10",
+  "server": {
+    "url": "https://dulshan111111.github.io/FM-WORLD/www/index.html"
+  },
   "android": {
     "allowMixedContent": true
   }
