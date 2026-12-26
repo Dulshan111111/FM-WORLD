@@ -206,10 +206,61 @@
     .station-card:active { transform: scale(0.982); }
     @keyframes ptrSpin { to { transform: rotate(360deg); } }
     .ptr-spinning { animation: ptrSpin 0.75s linear infinite; }
+
+    /* Christmas Holiday Edition Theme */
+    body.xmas-theme.page-glow {
+      background:
+        radial-gradient(ellipse 90% 45% at 15% -5%, rgba(22, 101, 52, 0.34), transparent 60%),
+        radial-gradient(ellipse 75% 40% at 90% 0%, rgba(185, 28, 28, 0.24), transparent 58%),
+        radial-gradient(ellipse 60% 30% at 50% 0%, rgba(217, 119, 6, 0.14), transparent 60%),
+        #070a09;
+    }
+    body.xmas-theme #sheetArt {
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 18px 48px rgba(185, 28, 28, 0.28);
+    }
+    body.xmas-theme #driveOverlay {
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(185, 28, 28, 0.18), transparent 60%),
+        radial-gradient(ellipse 70% 35% at 50% 100%, rgba(22, 101, 52, 0.22), transparent 60%),
+        #050706;
+    }
+    body.xmas-theme #sheetViz .viz-bar:nth-child(3n+1) { background: linear-gradient(to top, #b91c1c, #f87171); }
+    body.xmas-theme #sheetViz .viz-bar:nth-child(3n+2) { background: linear-gradient(to top, #15803d, #4ade80); }
+    body.xmas-theme #sheetViz .viz-bar:nth-child(3n)   { background: linear-gradient(to top, #b45309, #fcd34d); }
+    body.xmas-theme .xmas-only { display: flex; }
+    body:not(.xmas-theme) .xmas-only { display: none !important; }
+    body.xmas-theme .xmas-badge-only { display: inline-flex; }
+    body:not(.xmas-theme) .xmas-badge-only { display: none !important; }
+    body.no-anim #snowLayer, body:not(.xmas-theme) #snowLayer { display: none !important; }
+    #snowLayer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
+    }
+    .snowflake {
+      position: absolute; top: -16px; color: rgba(255, 255, 255, 0.55);
+      font-size: 10px; line-height: 1; will-change: transform;
+      animation: snowFall linear infinite;
+    }
+    @keyframes snowFall {
+      0%   { transform: translate3d(0, -2vh, 0) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.7; }
+      90%  { opacity: 0.55; }
+      100% { transform: translate3d(24px, 104vh, 0) rotate(180deg); opacity: 0; }
+    }
   </style>
 </head>
-<body class="page-glow">
+<body class="page-glow xmas-theme">
 
+  <div id="snowLayer" aria-hidden="true">
+    <span class="snowflake" style="left:6%;  font-size:9px;  animation-duration:11s; animation-delay:-1s;">❄</span>
+    <span class="snowflake" style="left:16%; font-size:12px; animation-duration:15s; animation-delay:-7s;">•</span>
+    <span class="snowflake" style="left:28%; font-size:8px;  animation-duration:13s; animation-delay:-3s;">❄</span>
+    <span class="snowflake" style="left:41%; font-size:11px; animation-duration:16s; animation-delay:-10s;">•</span>
+    <span class="snowflake" style="left:53%; font-size:9px;  animation-duration:12s; animation-delay:-5s;">❄</span>
+    <span class="snowflake" style="left:64%; font-size:10px; animation-duration:14s; animation-delay:-8s;">•</span>
+    <span class="snowflake" style="left:75%; font-size:8px;  animation-duration:11.5s; animation-delay:-2s;">❄</span>
+    <span class="snowflake" style="left:86%; font-size:12px; animation-duration:17s; animation-delay:-9s;">❄</span>
+    <span class="snowflake" style="left:94%; font-size:9px;  animation-duration:13.5s; animation-delay:-6s;">•</span>
+  </div>
   <!-- Audio Engine -->
   <audio id="radioAudio" preload="none"></audio>
 
@@ -277,7 +328,10 @@
     <div class="flex-1 min-w-0 flex flex-col">
       <header class="max-w-5xl w-full mx-auto px-4 pt-5 pb-2 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 id="pageTitle" class="text-2xl font-bold tracking-tight text-white truncate">Sri Lanka FM</h1>
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 id="pageTitle" class="text-2xl font-bold tracking-tight text-white truncate">Sri Lanka FM</h1>
+            <span class="xmas-badge-only shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-gradient-to-r from-red-700/80 to-emerald-700/80 border border-amber-400/40 text-amber-100">Holiday Edition 🎄</span>
+          </div>
           <p id="pageSubtitle" class="text-xs text-zinc-400 truncate mt-0.5">Live streams • Data saver ready</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -290,6 +344,18 @@
       </header>
 
       <main id="mainStage" class="max-w-5xl w-full mx-auto px-4 pt-3 pb-40 lg:pb-28 space-y-4 flex-1">
+
+        <!-- Dismissible Holiday Greeting Banner -->
+        <div id="xmasBanner" class="xmas-only items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-amber-400/25 bg-gradient-to-r from-emerald-950/85 via-[#141715]/90 to-red-950/75 shadow-lg">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-xl shrink-0" aria-hidden="true">🎄</span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-amber-100 truncate">Merry Christmas • LankaDrive Radio</p>
+              <p class="text-[11px] text-zinc-300 truncate">Wishing you warm drives &amp; happy holidays!</p>
+            </div>
+          </div>
+          <button id="xmasBannerClose" type="button" aria-label="Dismiss greeting" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 shrink-0 text-sm leading-none">×</button>
+        </div>
 
         <!-- Quick-Dial Pinned Row (Top 4 Favs / Recents on Home) -->
         <section id="quickDialSection" class="hidden space-y-2">
@@ -448,6 +514,14 @@
                 <p class="text-xs text-zinc-400">Try backup stream on signal drop</p>
               </div>
               <input id="toggleReconnect" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
+            </label>
+
+            <label class="p-4 flex items-center justify-between gap-4 cursor-pointer">
+              <div>
+                <p class="text-sm font-semibold text-white">Holiday Theme (Christmas)</p>
+                <p class="text-xs text-zinc-400">Festive pine, red &amp; gold accents with light snow</p>
+              </div>
+              <input id="toggleXmas" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
             </label>
 
             <label class="p-4 flex items-center justify-between gap-4 cursor-pointer">
@@ -1957,6 +2031,33 @@
           indicator.style.transform = "translate(-50%, -60px)";
         }
       }, { passive: true });
+    })();
+
+    // Holiday Theme (Christmas Edition) state & handlers
+    (function setupXmasTheme() {
+      const toggle = $("toggleXmas");
+      const banner = $("xmasBanner");
+      const closeBtn = $("xmasBannerClose");
+      const enabled = readStore("ld_xmas_theme", "1") !== "0";
+      document.body.classList.toggle("xmas-theme", enabled);
+      if (toggle) {
+        toggle.checked = enabled;
+        toggle.addEventListener("change", e => {
+          const on = e.target.checked;
+          document.body.classList.toggle("xmas-theme", on);
+          try { localStorage.setItem("ld_xmas_theme", on ? "1" : "0"); } catch (err) { /* ignore */ }
+          toast(on ? "Holiday theme enabled 🎄" : "Classic dark theme enabled");
+        });
+      }
+      if (banner && readStore("ld_xmas_dismiss", "") === "1") {
+        banner.style.setProperty("display", "none", "important");
+      }
+      if (closeBtn && banner) {
+        closeBtn.addEventListener("click", () => {
+          banner.style.setProperty("display", "none", "important");
+          try { localStorage.setItem("ld_xmas_dismiss", "1"); } catch (err) { /* ignore */ }
+        });
+      }
     })();
 
     ensureCoreIcons();
