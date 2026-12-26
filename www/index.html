@@ -200,6 +200,12 @@
     /* Offline critical fallbacks */
     button { font: inherit; }
     .hidden { display: none; }
+    html, body { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    main, .overflow-y-auto { -webkit-overflow-scrolling: touch; }
+    .station-card, button { -webkit-tap-highlight-color: transparent; transition: transform 140ms cubic-bezier(.22,1,.36,1), background-color 140ms ease, border-color 140ms ease; }
+    .station-card:active { transform: scale(0.982); }
+    @keyframes ptrSpin { to { transform: rotate(360deg); } }
+    .ptr-spinning { animation: ptrSpin 0.75s linear infinite; }
   </style>
 </head>
 <body class="page-glow">
@@ -766,6 +772,18 @@
     </div>
   </div>
 
+    <div id="ptrIndicator" class="fixed top-3 left-1/2 -translate-x-1/2 z-[115] pointer-events-none flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#18181b]/95 border border-white/15 shadow-xl text-xs font-semibold text-white" style="opacity:0; transform:translate(-50%, -60px); transition:transform 220ms cubic-bezier(.22,1,.36,1), opacity 200ms ease;">
+    <svg id="ptrIcon" class="w-4 h-4 text-[#1db954]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.4 2.6L21 8"/><path d="M21 3v5h-5"/></svg>
+    <span id="ptrText">Pull to refresh</span>
+  </div>
+  <div id="batteryPromptBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-md rounded-2xl bg-[#18181b]/95 border border-[#1db954]/40 backdrop-blur-md shadow-2xl p-3.5 flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <p class="text-xs font-bold text-white">Keep radio playing with screen off</p>
+      <p class="text-[11px] text-zinc-400 leading-snug">Set Battery to Unrestricted so Android doesn't stop playback.</p>
+    </div>
+    <button type="button" id="bannerBatteryDismiss" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white">Later</button>
+    <button type="button" id="bannerBatteryAllow" class="px-3 py-1.5 rounded-lg bg-[#1db954] hover:bg-[#1ed760] text-[11px] font-bold text-black shrink-0">Allow</button>
+  </div>
   <script>
     const FALLBACK_SL_STATIONS = [
       { id: "lk-hiru", name: "Hiru FM", freq: "96.1 FM", lang: "Sinhala", category: "Music", city: "Colombo", countryCode: "LK", source: "local_lk", streams: [], color: "from-orange-500 to-red-600" },
@@ -1082,25 +1100,33 @@
     }
 
     async function loadSriLanka() {
-      $("reloadIcon").classList.add("animate-spin");
-      const data = await fetchApi("/json/stations/bycountrycodeexact/LK?hidebroken=true&order=clickcount&reverse=true&limit=90");
-      $("reloadIcon").classList.remove("animate-spin");
-      if (data) {
-        const list = normalize(data, "local_lk", false);
-        if (list.length > 0) {
-          state.lkStations = list;
-          renderCurrentView(false);
-          return;
-        }
+      // Always populate curated Sri Lanka stations instantly so Home is never empty
+      if (state.lkStations.length === 0) {
+        state.lkStations = FALLBACK_SL_STATIONS.map(s => ({ ...s, ambient: AMBIENTS[0] }));
+        renderCurrentView(false);
       }
-      state.lkStations = FALLBACK_SL_STATIONS.map(s => ({ ...s, ambient: AMBIENTS[0] }));
-      renderCurrentView(false);
-      toast("Offline station list loaded.");
+      const ri = $("reloadIcon");
+      if (ri) ri.classList.add("animate-spin");
+      try {
+        const data = await fetchApi("/json/stations/bycountrycodeexact/LK?hidebroken=true&order=clickcount&reverse=true&limit=90");
+        if (data) {
+          const list = normalize(data, "local_lk", false);
+          if (list.length > 0) {
+            state.lkStations = list;
+            renderCurrentView(false);
+            return;
+          }
+        }
+      } catch (e) { /* keep fallback list */ }
+      finally {
+        const ri2 = $("reloadIcon");
+        if (ri2) ri2.classList.remove("animate-spin");
+      }
     }
 
     async function loadWorld(append = false) {
       if (!append) state.worldOffset = 0;
-      $("reloadIcon").classList.add("animate-spin");
+      const rwi = $("reloadIcon"); if (rwi) rwi.classList.add("animate-spin");
       const page = 60;
       const p = new URLSearchParams({ hidebroken: "true", order: "clickcount", reverse: "true", limit: String(page), offset: String(state.worldOffset) });
       const cc = $("countrySelect").value;
@@ -1109,7 +1135,7 @@
       if (g) p.set("tag", g);
       if (state.nav === "explore" && state.search.trim()) p.set("name", state.search.trim());
       const data = await fetchApi(`/json/stations/search?${p.toString()}`);
-      $("reloadIcon").classList.remove("animate-spin");
+      const rwi2 = $("reloadIcon"); if (rwi2) rwi2.classList.remove("animate-spin");
       state.worldLoaded = true;
       if (data) {
         const list = normalize(data, "global_dir", true);
@@ -1863,17 +1889,79 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBatteryPrompt(); });
     setTimeout(checkBatteryPrompt, 1500);
 
-    if (window.lucide) lucide.createIcons();
+    function ensureCoreIcons() {
+      if (window.lucide) {
+        try { lucide.createIcons(); return; } catch (e) { /* fall through */ }
+      }
+      const ri = $("reloadIcon");
+      if (ri) ri.outerHTML = '<svg id="reloadIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.4 2.6L21 8"/><path d="M21 3v5h-5"/></svg>';
+      document.querySelectorAll('[data-lucide="car"]').forEach(el => {
+        el.outerHTML = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>';
+      });
+      document.querySelectorAll('[data-lucide="sliders"]').forEach(el => {
+        el.outerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>';
+      });
+    }
+
+    // Smooth Pull-to-Refresh (mobile swipe down)
+    (function setupPullToRefresh() {
+      const indicator = $("ptrIndicator");
+      const icon = $("ptrIcon");
+      const label = $("ptrText");
+      if (!indicator || !icon || !label) return;
+      let startY = 0, pulling = false, dist = 0, refreshing = false;
+      const THRESHOLD = 68;
+      const getScrollTop = () => {
+        const sc = document.querySelector("main") || document.scrollingElement || document.documentElement;
+        return Math.max(window.scrollY || 0, sc ? sc.scrollTop : 0);
+      };
+      window.addEventListener("touchstart", e => {
+        if (refreshing || e.touches.length !== 1) return;
+        if (e.target && e.target.closest && e.target.closest("#playerSheet, #eqSheet, #driveOverlay, input, select, textarea, .eq-slider-wrap")) { pulling = false; return; }
+        if (getScrollTop() <= 2) { startY = e.touches[0].clientY; pulling = true; dist = 0; }
+      }, { passive: true });
+      window.addEventListener("touchmove", e => {
+        if (!pulling || refreshing) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy <= 0) { pulling = false; return; }
+        dist = Math.min(dy * 0.55, 96);
+        const ready = dist >= THRESHOLD;
+        indicator.style.transition = "none";
+        indicator.style.opacity = String(Math.min(dist / 36, 1));
+        indicator.style.transform = `translate(-50%, ${dist - 50}px)`;
+        icon.style.transform = `rotate(${Math.round(dist * 3.8)}deg)`;
+        label.textContent = ready ? "Release to refresh" : "Pull to refresh";
+      }, { passive: true });
+      window.addEventListener("touchend", async () => {
+        if (!pulling) return;
+        pulling = false;
+        indicator.style.transition = "transform 260ms cubic-bezier(.22,1,.36,1), opacity 220ms ease";
+        if (dist >= THRESHOLD && !refreshing) {
+          refreshing = true;
+          indicator.style.transform = "translate(-50%, 14px)";
+          indicator.style.opacity = "1";
+          icon.classList.add("ptr-spinning");
+          label.textContent = "Refreshing...";
+          try {
+            if (state.nav === "explore") await loadWorld(false);
+            else await loadSriLanka();
+          } catch (e) { /* ignore */ }
+          setTimeout(() => {
+            icon.classList.remove("ptr-spinning");
+            indicator.style.opacity = "0";
+            indicator.style.transform = "translate(-50%, -60px)";
+            refreshing = false;
+          }, 420);
+        } else {
+          indicator.style.opacity = "0";
+          indicator.style.transform = "translate(-50%, -60px)";
+        }
+      }, { passive: true });
+    })();
+
+    ensureCoreIcons();
     loadSriLanka();
   </script>
 
-  <div id="batteryPromptBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-md rounded-2xl bg-[#18181b]/95 border border-[#1db954]/40 backdrop-blur-md shadow-2xl p-3.5 flex items-center gap-3">
-    <div class="flex-1 min-w-0">
-      <p class="text-xs font-bold text-white">Keep radio playing with screen off</p>
-      <p class="text-[11px] text-zinc-400 leading-snug">Set Battery to Unrestricted so Android doesn't stop playback.</p>
-    </div>
-    <button type="button" id="bannerBatteryDismiss" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white">Later</button>
-    <button type="button" id="bannerBatteryAllow" class="px-3 py-1.5 rounded-lg bg-[#1db954] hover:bg-[#1ed760] text-[11px] font-bold text-black shrink-0">Allow</button>
-  </div>
 </body>
 </html>
