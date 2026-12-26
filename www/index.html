@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1441,20 +1442,42 @@
       play(list[(idx === -1 ? 0 : (idx + delta + list.length) % list.length)], 0, true);
     }
 
+    let nativeMediaBound = false;
     function updateMediaSession() {
-      if (!("mediaSession" in navigator) || !state.current) return;
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: state.current.name,
-          artist: state.current.city || "Live Radio",
-          album: "LankaDrive"
-        });
-        navigator.mediaSession.playbackState = state.status === "playing" ? "playing" : "paused";
-        navigator.mediaSession.setActionHandler("play", () => state.current && play(state.current, state.streamIdx, true));
-        navigator.mediaSession.setActionHandler("pause", pause);
-        navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
-        navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
-      } catch (e) { /* ignore */ }
+      if (!state.current) return;
+      const title = state.current.name || "LankaDrive Radio";
+      const artist = state.current.city || state.current.country || "Live Radio";
+      const album = "LankaDrive Radio";
+      const pState = (state.status === "playing" || state.status === "connecting") ? "playing" : "paused";
+
+      // 1. Native Android Notification & Lock-Screen controls (Capacitor MediaSession plugin)
+      const capMS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
+      if (capMS) {
+        try {
+          if (!nativeMediaBound) {
+            nativeMediaBound = true;
+            capMS.setActionHandler({ action: "play" }, () => state.current && play(state.current, state.streamIdx, true));
+            capMS.setActionHandler({ action: "pause" }, () => pause());
+            capMS.setActionHandler({ action: "stop" }, () => pause());
+            capMS.setActionHandler({ action: "previoustrack" }, () => step(-1));
+            capMS.setActionHandler({ action: "nexttrack" }, () => step(1));
+          }
+          capMS.setMetadata({ title, artist, album });
+          capMS.setPlaybackState({ playbackState: pState });
+        } catch (e) { /* ignore */ }
+      }
+
+      // 2. Standard browser Media Session API fallback
+      if ("mediaSession" in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album });
+          navigator.mediaSession.playbackState = pState;
+          navigator.mediaSession.setActionHandler("play", () => state.current && play(state.current, state.streamIdx, true));
+          navigator.mediaSession.setActionHandler("pause", pause);
+          navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
+          navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
+        } catch (e) { /* ignore */ }
+      }
     }
 
     function updateDataUI() {
@@ -1783,3 +1806,4 @@
   </script>
 </body>
 </html>
+```
