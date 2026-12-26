@@ -32,8 +32,216 @@ jobs:
       - name: Configure Android Permissions & HTTP Streams
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />|' "$MANIFEST"
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />|' "$MANIFEST"
           sed -i 's|<application |<application android:usesCleartextTraffic="true" |' "$MANIFEST"
+
+      - name: Write Safe Native Notification & Battery Controller
+        run: |
+          cat << 'JAVA' > android/app/src/main/java/com/dulshan/lankadrive/MainActivity.java
+          package com.dulshan.lankadrive;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private static final String CHANNEL_ID = "lankadrive_playback";
+              private static final int NOTIF_ID = 7001;
+              private static final String ACTION_PREV = "com.dulshan.lankadrive.PREV";
+              private static final String ACTION_TOGGLE = "com.dulshan.lankadrive.TOGGLE";
+              private static final String ACTION_NEXT = "com.dulshan.lankadrive.NEXT";
+
+              private BroadcastReceiver mediaReceiver;
+              private boolean receiverRegistered = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  try {
+                      createNotificationChannel();
+                      registerMediaReceiver();
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().addJavascriptInterface(new RadioBridge(), "LankaDriveNative");
+                      }
+                  } catch (Throwable ignored) {}
+              }
+
+              private void createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                          CHANNEL_ID,
+                          "Radio Playback",
+                          NotificationManager.IMPORTANCE_LOW
+                      );
+                      channel.setDescription("Controls for LankaDrive Radio");
+                      channel.setShowBadge(false);
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.createNotificationChannel(channel);
+                  }
+              }
+
+              private void registerMediaReceiver() {
+                  if (receiverRegistered) return;
+                  mediaReceiver = new BroadcastReceiver() {
+                      @Override
+                      public void onReceive(Context context, Intent intent) {
+                          if (intent == null || intent.getAction() == null) return;
+                          String action = intent.getAction();
+                          String jsCmd = null;
+                          if (ACTION_PREV.equals(action)) jsCmd = "prev";
+                          else if (ACTION_TOGGLE.equals(action)) jsCmd = "toggle";
+                          else if (ACTION_NEXT.equals(action)) jsCmd = "next";
+                          if (jsCmd != null) {
+                              final String cmd = jsCmd;
+                              runOnUiThread(() -> {
+                                  try {
+                                      if (getBridge() != null && getBridge().getWebView() != null) {
+                                          getBridge().getWebView().evaluateJavascript(
+                                              "window.__nativeMediaAction && window.__nativeMediaAction('" + cmd + "')",
+                                              null
+                                          );
+                                      }
+                                  } catch (Throwable ignored) {}
+                              });
+                          }
+                      }
+                  };
+                  IntentFilter filter = new IntentFilter();
+                  filter.addAction(ACTION_PREV);
+                  filter.addAction(ACTION_TOGGLE);
+                  filter.addAction(ACTION_NEXT);
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      registerReceiver(mediaReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                  } else {
+                      registerReceiver(mediaReceiver, filter);
+                  }
+                  receiverRegistered = true;
+              }
+
+              private PendingIntent actionIntent(String action, int code) {
+                  Intent i = new Intent(action);
+                  i.setPackage(getPackageName());
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                  return PendingIntent.getBroadcast(this, code, i, flags);
+              }
+
+              private void showPlaybackNotification(String title, String artist, boolean isPlaying) {
+                  try {
+                      if (Build.VERSION.SDK_INT >= 33) {
+                          if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                              return;
+                          }
+                      }
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      Intent openApp = new Intent(this, MainActivity.class);
+                      openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                      PendingIntent contentPI = PendingIntent.getActivity(this, 0, openApp, flags);
+
+                      Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                          ? new Notification.Builder(this, CHANNEL_ID)
+                          : new Notification.Builder(this);
+
+                      b.setContentTitle(title)
+                       .setContentText(artist)
+                       .setSmallIcon(isPlaying ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
+                       .setContentIntent(contentPI)
+                       .setOngoing(isPlaying)
+                       .setOnlyAlertOnce(true)
+                       .addAction(android.R.drawable.ic_media_previous, "Prev", actionIntent(ACTION_PREV, 1))
+                       .addAction(isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, isPlaying ? "Pause" : "Play", actionIntent(ACTION_TOGGLE, 2))
+                       .addAction(android.R.drawable.ic_media_next, "Next", actionIntent(ACTION_NEXT, 3));
+
+                      nm.notify(NOTIF_ID, b.build());
+                  } catch (Throwable ignored) {}
+              }
+
+              @Override
+              public void onDestroy() {
+                  try {
+                      if (receiverRegistered && mediaReceiver != null) {
+                          unregisterReceiver(mediaReceiver);
+                          receiverRegistered = false;
+                      }
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null) nm.cancel(NOTIF_ID);
+                  } catch (Throwable ignored) {}
+                  super.onDestroy();
+              }
+
+              public class RadioBridge {
+                  @JavascriptInterface
+                  public void requestNotifications() {
+                      runOnUiThread(() -> {
+                          try {
+                              if (Build.VERSION.SDK_INT >= 33) {
+                                  if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                                      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+                                  }
+                              }
+                          } catch (Throwable ignored) {}
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public boolean isBatteryUnrestricted() {
+                      try {
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                              return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+                          }
+                      } catch (Throwable ignored) {}
+                      return true;
+                  }
+
+                  @JavascriptInterface
+                  public void requestBatteryUnrestricted() {
+                      runOnUiThread(() -> {
+                          try {
+                              if (Build.VERSION.SDK_INT >= 23) {
+                                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                                  if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                                      Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                                      intent.setData(Uri.parse("package:" + getPackageName()));
+                                      startActivity(intent);
+                                  }
+                              }
+                          } catch (Throwable t) {
+                              try {
+                                  startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                              } catch (Throwable ignored) {}
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void update(String title, String artist, boolean isPlaying) {
+                      runOnUiThread(() -> showPlaybackNotification(
+                          title != null ? title : "LankaDrive Radio",
+                          artist != null ? artist : "Live Radio",
+                          isPlaying
+                      ));
+                  }
+              }
+          }
+          JAVA
 
       - name: Build Debug APK
         run: |
