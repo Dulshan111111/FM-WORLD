@@ -406,8 +406,8 @@
                 <p class="text-xs text-zinc-400">Lower bitrate saves mobile data</p>
               </div>
               <select id="settingsBitrate" aria-label="Audio Quality" class="bg-black border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#1db954]">
-                <option value="32">32k Ultra Saver</option>
-                <option value="64" selected>64k Data Saver</option>
+                <option value="32" selected>32k Ultra Saver</option>
+                <option value="64">64k Data Saver</option>
                 <option value="96">96k Standard</option>
                 <option value="128">128k Balanced</option>
                 <option value="320">High Quality</option>
@@ -433,7 +433,7 @@
                 <p class="text-sm font-semibold text-white">Load Station Logos</p>
                 <p class="text-xs text-zinc-400">Off by default to save image data</p>
               </div>
-              <input id="toggleLogos" type="checkbox" class="w-4 h-4 accent-[#1db954]">
+              <input id="toggleLogos" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
             </label>
 
             <label class="p-4 flex items-center justify-between gap-4 cursor-pointer">
@@ -452,17 +452,31 @@
               <input id="toggleAnim" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
             </label>
 
-            <div class="p-4 flex items-center justify-between gap-4">
-              <div>
-                <p class="text-sm font-semibold text-white">Sleep Timer</p>
-                <p id="settingsSleepSub" class="text-xs text-zinc-400">Auto-pause with smooth fade-out</p>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-sleep="15" class="sleep-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">15m</button>
-                <button type="button" data-sleep="30" class="sleep-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">30m</button>
-                <button type="button" data-sleep="60" class="sleep-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">60m</button>
+            <div class="p-4 space-y-3">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-white">Sleep Timer</p>
+                  <p id="settingsSleepSub" class="text-xs text-zinc-400">Auto-pause with smooth fade-out</p>
+                </div>
                 <button type="button" id="cancelSleepBtn" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[11px] font-semibold">Off</button>
               </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-sleep="15" class="sleep-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">15m</button>
+                <button type="button" data-sleep="30" class="sleep-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">30m</button>
+                <button type="button" data-sleep="60" class="sleep-btn px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white">60m</button>
+                <form id="customSleepForm" class="flex items-center gap-1.5 ml-auto">
+                  <input id="customSleepInput" type="number" min="1" max="480" inputmode="numeric" placeholder="Min (1–480)" class="w-24 px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-white/15 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-[#1db954]">
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#1db954] hover:bg-[#1ed760] text-[11px] font-bold text-black">Set</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="p-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="text-sm font-semibold text-white">Background Playback</p>
+                <p id="batteryStatusSub" class="text-xs text-zinc-400">Allow unrestricted battery for screen-off radio</p>
+              </div>
+              <button type="button" id="batteryAllowBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-semibold text-white shrink-0">Allow</button>
             </div>
           </div>
 
@@ -828,10 +842,10 @@
       attempt: 0,
       connectTimer: null,
       retryTimer: null,
-      bitrate: 64,
+      bitrate: 32,
       dataLimitMb: 50,
       dataAlertShown: false,
-      loadLogos: false,
+      loadLogos: true,
       autoReconnect: true,
       animOn: true,
       volume: 0.85,
@@ -934,11 +948,11 @@
       } catch (e) { return fallback; }
     }
     function loadPrefs() {
-      const b = parseInt(readStore("ld_bitrate", "64"), 10);
+      const b = parseInt(readStore("ld_bitrate", "32"), 10);
       if (!Number.isNaN(b) && b > 0) state.bitrate = b;
       const dl = parseInt(readStore("ld_data_limit", "50"), 10);
       if (!Number.isNaN(dl) && dl >= 0) state.dataLimitMb = dl;
-      state.loadLogos = readStore("ld_logos", "0") === "1";
+      state.loadLogos = readStore("ld_logos", "1") !== "0";
       state.autoReconnect = readStore("ld_reconnect", "1") !== "0";
       state.animOn = readStore("ld_anim", "1") !== "0";
       const v = parseFloat(readStore("ld_vol", "0.85"));
@@ -1441,28 +1455,34 @@
       play(list[(idx === -1 ? 0 : (idx + delta + list.length) % list.length)], 0, true);
     }
 
-    let nativeMediaBound = false;
+    let nativeNotifAsked = false;
+    window.__nativeMediaAction = function(action) {
+      if (action === "prev") step(-1);
+      else if (action === "next") step(1);
+      else if (action === "play") state.current && play(state.current, state.streamIdx, true);
+      else if (action === "pause" || action === "stop") pause();
+      else if (action === "toggle") togglePlay();
+    };
+
     function updateMediaSession() {
       if (!state.current) return;
       const title = state.current.name || "LankaDrive Radio";
       const artist = state.current.city || state.current.country || "Live Radio";
       const album = "LankaDrive Radio";
-      const pState = (state.status === "playing" || state.status === "connecting") ? "playing" : "paused";
+      const isPlaying = (state.status === "playing" || state.status === "connecting");
+      const pState = isPlaying ? "playing" : "paused";
 
-      // 1. Native Android Notification & Lock-Screen controls (Capacitor MediaSession plugin)
-      const capMS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MediaSession;
-      if (capMS) {
+      // 1. Safe custom Android Notification bridge (Android 6 to Android 16+)
+      const nativeBridge = window.LankaDriveNative;
+      if (nativeBridge) {
         try {
-          if (!nativeMediaBound) {
-            nativeMediaBound = true;
-            capMS.setActionHandler({ action: "play" }, () => state.current && play(state.current, state.streamIdx, true));
-            capMS.setActionHandler({ action: "pause" }, () => pause());
-            capMS.setActionHandler({ action: "stop" }, () => pause());
-            capMS.setActionHandler({ action: "previoustrack" }, () => step(-1));
-            capMS.setActionHandler({ action: "nexttrack" }, () => step(1));
+          if (isPlaying && !nativeNotifAsked && typeof nativeBridge.requestNotifications === "function") {
+            nativeNotifAsked = true;
+            nativeBridge.requestNotifications();
           }
-          capMS.setMetadata({ title, artist, album });
-          capMS.setPlaybackState({ playbackState: pState });
+          if (typeof nativeBridge.update === "function") {
+            nativeBridge.update(title, artist, isPlaying);
+          }
         } catch (e) { /* ignore */ }
       }
 
@@ -1720,7 +1740,7 @@
 
     // Settings Controls
     $("settingsBitrate").addEventListener("change", e => {
-      state.bitrate = parseInt(e.target.value, 10) || 64;
+      state.bitrate = parseInt(e.target.value, 10) || 32;
       savePrefs();
       updateDataUI();
       toast(`Audio quality: ${state.bitrate >= 320 ? "High Quality" : state.bitrate + " kbps"}`);
@@ -1748,6 +1768,13 @@
       savePrefs(); updateDataUI(); toast("Data counters reset");
     });
     document.querySelectorAll(".sleep-btn").forEach(btn => btn.addEventListener("click", () => startSleep(parseInt(btn.dataset.sleep, 10))));
+    $("customSleepForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const mins = parseInt($("customSleepInput").value, 10);
+      if (!mins || mins < 1 || mins > 480) { toast("Enter 1 to 480 minutes"); return; }
+      $("customSleepInput").value = "";
+      startSleep(mins);
+    });
     $("cancelSleepBtn").addEventListener("click", stopSleep);
     $("topSleepPill").addEventListener("click", () => setNav("settings"));
 
@@ -1800,8 +1827,53 @@
     applyEqGains();
     updateDataUI();
     setPlaybackUI(); // Pre-load last played station into Mini-Player (Auto-Resume ready)
+    function checkBatteryPrompt() {
+      const nb = window.LankaDriveNative;
+      const sub = $("batteryStatusSub");
+      const btn = $("batteryAllowBtn");
+      const banner = $("batteryPromptBanner");
+      if (!nb || typeof nb.isBatteryUnrestricted !== "function") return;
+      try {
+        const ok = nb.isBatteryUnrestricted();
+        if (ok) {
+          if (sub) sub.textContent = "Unrestricted — screen-off ready";
+          if (btn) btn.textContent = "Enabled";
+          if (banner) banner.classList.add("hidden");
+        } else if (banner && readStore("ld_batt_later", "") !== "1") {
+          banner.classList.remove("hidden");
+        }
+      } catch (e) { /* ignore */ }
+    }
+    function requestBatteryOpt() {
+      const nb = window.LankaDriveNative;
+      if (nb && typeof nb.requestBatteryUnrestricted === "function") {
+        try { nb.requestBatteryUnrestricted(); } catch (e) { /* ignore */ }
+        $("batteryPromptBanner").classList.add("hidden");
+        setTimeout(checkBatteryPrompt, 1200);
+      } else {
+        toast("Available in the Android APK");
+      }
+    }
+    $("batteryAllowBtn").addEventListener("click", requestBatteryOpt);
+    $("bannerBatteryAllow").addEventListener("click", requestBatteryOpt);
+    $("bannerBatteryDismiss").addEventListener("click", () => {
+      try { localStorage.setItem("ld_batt_later", "1"); } catch (e) { /* ignore */ }
+      $("batteryPromptBanner").classList.add("hidden");
+    });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBatteryPrompt(); });
+    setTimeout(checkBatteryPrompt, 1500);
+
     if (window.lucide) lucide.createIcons();
     loadSriLanka();
   </script>
+
+  <div id="batteryPromptBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[120] w-[92%] max-w-md rounded-2xl bg-[#18181b]/95 border border-[#1db954]/40 backdrop-blur-md shadow-2xl p-3.5 flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <p class="text-xs font-bold text-white">Keep radio playing with screen off</p>
+      <p class="text-[11px] text-zinc-400 leading-snug">Set Battery to Unrestricted so Android doesn't stop playback.</p>
+    </div>
+    <button type="button" id="bannerBatteryDismiss" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white">Later</button>
+    <button type="button" id="bannerBatteryAllow" class="px-3 py-1.5 rounded-lg bg-[#1db954] hover:bg-[#1ed760] text-[11px] font-bold text-black shrink-0">Allow</button>
+  </div>
 </body>
 </html>
