@@ -1,5 +1,9 @@
 {
   "appId": "com.dulshan.lankadrive",
   "appName": "LankaDrive Radio",
-  "webDir": "www"
+  "webDir": "www",
+  "backgroundColor": "#090b10",
+  "android": {
+    "allowMixedContent": true
+  }
 }
