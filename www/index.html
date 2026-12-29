@@ -207,59 +207,64 @@
     @keyframes ptrSpin { to { transform: rotate(360deg); } }
     .ptr-spinning { animation: ptrSpin 0.75s linear infinite; }
 
-    /* Christmas Holiday Edition Theme */
-    body.xmas-theme.page-glow {
+    /* 2027 New Year Edition Theme */
+    body.ny2027-theme.page-glow {
       background:
-        radial-gradient(ellipse 90% 45% at 15% -5%, rgba(22, 101, 52, 0.34), transparent 60%),
-        radial-gradient(ellipse 75% 40% at 90% 0%, rgba(185, 28, 28, 0.24), transparent 58%),
-        radial-gradient(ellipse 60% 30% at 50% 0%, rgba(217, 119, 6, 0.14), transparent 60%),
-        #070a09;
+        radial-gradient(ellipse 90% 48% at 15% -5%, rgba(30, 58, 138, 0.36), transparent 60%),
+        radial-gradient(ellipse 72% 40% at 88% 0%, rgba(217, 119, 6, 0.24), transparent 58%),
+        radial-gradient(ellipse 55% 28% at 50% 0%, rgba(14, 165, 233, 0.14), transparent 60%),
+        #07090f;
     }
-    body.xmas-theme #sheetArt {
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 18px 48px rgba(185, 28, 28, 0.28);
+    body.ny2027-theme #sheetArt {
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.38), 0 18px 48px rgba(30, 64, 175, 0.32);
     }
-    body.xmas-theme #driveOverlay {
+    body.ny2027-theme #driveOverlay {
       background:
-        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(185, 28, 28, 0.18), transparent 60%),
-        radial-gradient(ellipse 70% 35% at 50% 100%, rgba(22, 101, 52, 0.22), transparent 60%),
-        #050706;
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(217, 119, 6, 0.18), transparent 60%),
+        radial-gradient(ellipse 75% 38% at 50% 100%, rgba(30, 58, 138, 0.26), transparent 60%),
+        #05070d;
     }
-    body.xmas-theme #sheetViz .viz-bar:nth-child(3n+1) { background: linear-gradient(to top, #b91c1c, #f87171); }
-    body.xmas-theme #sheetViz .viz-bar:nth-child(3n+2) { background: linear-gradient(to top, #15803d, #4ade80); }
-    body.xmas-theme #sheetViz .viz-bar:nth-child(3n)   { background: linear-gradient(to top, #b45309, #fcd34d); }
-    body.xmas-theme .xmas-only { display: flex; }
-    body:not(.xmas-theme) .xmas-only { display: none !important; }
-    body.xmas-theme .xmas-badge-only { display: inline-flex; }
-    body:not(.xmas-theme) .xmas-badge-only { display: none !important; }
-    body.no-anim #snowLayer, body:not(.xmas-theme) #snowLayer { display: none !important; }
-    #snowLayer {
+    body.ny2027-theme #sheetViz .viz-bar:nth-child(3n+1) { background: linear-gradient(to top, #b45309, #fde68a); }
+    body.ny2027-theme #sheetViz .viz-bar:nth-child(3n+2) { background: linear-gradient(to top, #0284c7, #7dd3fc); }
+    body.ny2027-theme #sheetViz .viz-bar:nth-child(3n)   { background: linear-gradient(to top, #78350f, #fbbf24); }
+    body.ny2027-theme .ny-only { display: flex; }
+    body:not(.ny2027-theme) .ny-only { display: none !important; }
+    body.ny2027-theme .ny-badge-only { display: inline-flex; }
+    body:not(.ny2027-theme) .ny-badge-only { display: none !important; }
+    body.no-anim #sparkleLayer, body:not(.ny2027-theme) #sparkleLayer { display: none !important; }
+    #sparkleLayer {
       position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden;
     }
-    .snowflake {
-      position: absolute; top: -16px; color: rgba(255, 255, 255, 0.55);
-      font-size: 10px; line-height: 1; will-change: transform;
-      animation: snowFall linear infinite;
+    .gold-spark {
+      position: absolute; bottom: -14px; color: rgba(253, 224, 71, 0.68);
+      line-height: 1; will-change: transform, opacity;
+      animation: sparkFloat linear infinite;
     }
-    @keyframes snowFall {
-      0%   { transform: translate3d(0, -2vh, 0) rotate(0deg); opacity: 0; }
-      10%  { opacity: 0.7; }
-      90%  { opacity: 0.55; }
-      100% { transform: translate3d(24px, 104vh, 0) rotate(180deg); opacity: 0; }
+    @keyframes sparkFloat {
+      0%   { transform: translate3d(0, 2vh, 0) scale(0.7); opacity: 0; }
+      18%  { opacity: 0.78; }
+      82%  { opacity: 0.45; }
+      100% { transform: translate3d(-18px, -102vh, 0) scale(1.15); opacity: 0; }
     }
+    .ny-unit {
+      min-width: 44px; padding: 5px 4px; border-radius: 10px;
+      background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(251, 191, 36, 0.28);
+      text-align: center;
+    }
+    .ny-num { font-size: 15px; font-weight: 800; color: #fef3c7; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .ny-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: #cbd5e1; margin-top: 2px; }
   </style>
 </head>
-<body class="page-glow xmas-theme">
+<body class="page-glow ny2027-theme">
 
-  <div id="snowLayer" aria-hidden="true">
-    <span class="snowflake" style="left:6%;  font-size:9px;  animation-duration:11s; animation-delay:-1s;">❄</span>
-    <span class="snowflake" style="left:16%; font-size:12px; animation-duration:15s; animation-delay:-7s;">•</span>
-    <span class="snowflake" style="left:28%; font-size:8px;  animation-duration:13s; animation-delay:-3s;">❄</span>
-    <span class="snowflake" style="left:41%; font-size:11px; animation-duration:16s; animation-delay:-10s;">•</span>
-    <span class="snowflake" style="left:53%; font-size:9px;  animation-duration:12s; animation-delay:-5s;">❄</span>
-    <span class="snowflake" style="left:64%; font-size:10px; animation-duration:14s; animation-delay:-8s;">•</span>
-    <span class="snowflake" style="left:75%; font-size:8px;  animation-duration:11.5s; animation-delay:-2s;">❄</span>
-    <span class="snowflake" style="left:86%; font-size:12px; animation-duration:17s; animation-delay:-9s;">❄</span>
-    <span class="snowflake" style="left:94%; font-size:9px;  animation-duration:13.5s; animation-delay:-6s;">•</span>
+  <div id="sparkleLayer" aria-hidden="true">
+    <span class="gold-spark" style="left:8%;  font-size:10px; animation-duration:13s; animation-delay:-2s;">✦</span>
+    <span class="gold-spark" style="left:21%; font-size:8px;  animation-duration:16s; animation-delay:-9s;">•</span>
+    <span class="gold-spark" style="left:35%; font-size:11px; animation-duration:14s; animation-delay:-5s;">✦</span>
+    <span class="gold-spark" style="left:49%; font-size:9px;  animation-duration:17s; animation-delay:-11s;">•</span>
+    <span class="gold-spark" style="left:62%; font-size:10px; animation-duration:12.5s; animation-delay:-3s;">✦</span>
+    <span class="gold-spark" style="left:76%; font-size:8px;  animation-duration:15.5s; animation-delay:-7s;">•</span>
+    <span class="gold-spark" style="left:89%; font-size:11px; animation-duration:13.5s; animation-delay:-4s;">✦</span>
   </div>
   <!-- Audio Engine -->
   <audio id="radioAudio" preload="none"></audio>
@@ -330,7 +335,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 min-w-0">
             <h1 id="pageTitle" class="text-2xl font-bold tracking-tight text-white truncate">Sri Lanka FM</h1>
-            <span class="xmas-badge-only shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-gradient-to-r from-red-700/80 to-emerald-700/80 border border-amber-400/40 text-amber-100">Holiday Edition 🎄</span>
+            <span class="ny-badge-only shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-gradient-to-r from-blue-800/85 to-amber-600/80 border border-amber-300/45 text-amber-100">2027 Edition ✨</span>
           </div>
           <p id="pageSubtitle" class="text-xs text-zinc-400 truncate mt-0.5">Live streams • Data saver ready</p>
         </div>
@@ -345,16 +350,24 @@
 
       <main id="mainStage" class="max-w-5xl w-full mx-auto px-4 pt-3 pb-40 lg:pb-28 space-y-4 flex-1">
 
-        <!-- Dismissible Holiday Greeting Banner -->
-        <div id="xmasBanner" class="xmas-only items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-amber-400/25 bg-gradient-to-r from-emerald-950/85 via-[#141715]/90 to-red-950/75 shadow-lg">
+        <!-- Live 2027 New Year Countdown Card -->
+        <div id="nyBanner" class="ny-only flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border border-amber-300/30 bg-gradient-to-r from-blue-950/90 via-[#0f1320]/95 to-amber-950/75 shadow-xl">
           <div class="flex items-center gap-3 min-w-0">
-            <span class="text-xl shrink-0" aria-hidden="true">🎄</span>
+            <span class="text-xl shrink-0" aria-hidden="true">✨</span>
             <div class="min-w-0">
-              <p class="text-sm font-bold text-amber-100 truncate">Merry Christmas • LankaDrive Radio</p>
-              <p class="text-[11px] text-zinc-300 truncate">Wishing you warm drives &amp; happy holidays!</p>
+              <p id="nyHeadline" class="text-sm font-bold text-amber-100 truncate">Countdown to 2027 • LankaDrive</p>
+              <p id="nySubline" class="text-[11px] text-zinc-300 truncate">Jan 1, 2027 • 12:00 AM</p>
             </div>
           </div>
-          <button id="xmasBannerClose" type="button" aria-label="Dismiss greeting" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 shrink-0 text-sm leading-none">×</button>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div id="nyTimerRow" class="flex items-center gap-1.5">
+              <div class="ny-unit"><div id="nyDays" class="ny-num">00</div><div class="ny-lbl">Days</div></div>
+              <div class="ny-unit"><div id="nyHrs" class="ny-num">00</div><div class="ny-lbl">Hrs</div></div>
+              <div class="ny-unit"><div id="nyMin" class="ny-num">00</div><div class="ny-lbl">Min</div></div>
+              <div class="ny-unit"><div id="nySec" class="ny-num">00</div><div class="ny-lbl">Sec</div></div>
+            </div>
+            <button id="nyBannerClose" type="button" aria-label="Dismiss countdown" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 shrink-0 text-sm leading-none">×</button>
+          </div>
         </div>
 
         <!-- Quick-Dial Pinned Row (Top 4 Favs / Recents on Home) -->
@@ -518,10 +531,10 @@
 
             <label class="p-4 flex items-center justify-between gap-4 cursor-pointer">
               <div>
-                <p class="text-sm font-semibold text-white">Holiday Theme (Christmas)</p>
-                <p class="text-xs text-zinc-400">Festive pine, red &amp; gold accents with light snow</p>
+                <p class="text-sm font-semibold text-white">New Year 2027 Theme</p>
+                <p class="text-xs text-zinc-400">Midnight navy &amp; gold glow with live countdown</p>
               </div>
-              <input id="toggleXmas" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
+              <input id="toggleNy2027" type="checkbox" checked class="w-4 h-4 accent-[#1db954]">
             </label>
 
             <label class="p-4 flex items-center justify-between gap-4 cursor-pointer">
@@ -2033,31 +2046,49 @@
       }, { passive: true });
     })();
 
-    // Holiday Theme (Christmas Edition) state & handlers
-    (function setupXmasTheme() {
-      const toggle = $("toggleXmas");
-      const banner = $("xmasBanner");
-      const closeBtn = $("xmasBannerClose");
-      const enabled = readStore("ld_xmas_theme", "1") !== "0";
-      document.body.classList.toggle("xmas-theme", enabled);
+    // New Year 2027 Edition Theme + Live Countdown
+    (function setupNewYear2027() {
+      const toggle = $("toggleNy2027");
+      const banner = $("nyBanner");
+      const closeBtn = $("nyBannerClose");
+      const enabled = readStore("ld_ny2027_theme", "1") !== "0";
+      document.body.classList.toggle("ny2027-theme", enabled);
       if (toggle) {
         toggle.checked = enabled;
         toggle.addEventListener("change", e => {
           const on = e.target.checked;
-          document.body.classList.toggle("xmas-theme", on);
-          try { localStorage.setItem("ld_xmas_theme", on ? "1" : "0"); } catch (err) { /* ignore */ }
-          toast(on ? "Holiday theme enabled 🎄" : "Classic dark theme enabled");
+          document.body.classList.toggle("ny2027-theme", on);
+          try { localStorage.setItem("ld_ny2027_theme", on ? "1" : "0"); } catch (err) { /* ignore */ }
+          toast(on ? "2027 New Year theme enabled ✨" : "Classic dark theme enabled");
         });
       }
-      if (banner && readStore("ld_xmas_dismiss", "") === "1") {
+      if (banner && readStore("ld_ny2027_dismiss", "") === "1") {
         banner.style.setProperty("display", "none", "important");
       }
       if (closeBtn && banner) {
         closeBtn.addEventListener("click", () => {
           banner.style.setProperty("display", "none", "important");
-          try { localStorage.setItem("ld_xmas_dismiss", "1"); } catch (err) { /* ignore */ }
+          try { localStorage.setItem("ld_ny2027_dismiss", "1"); } catch (err) { /* ignore */ }
         });
       }
+      const target = new Date(2027, 0, 1, 0, 0, 0).getTime();
+      const pad = n => String(Math.max(0, n)).padStart(2, "0");
+      function tickNY() {
+        const diff = target - Date.now();
+        if (diff <= 0) {
+          $("nyHeadline").textContent = "Happy New Year 2027! ✨";
+          $("nySubline").textContent = "Wishing you safe drives & great music all year!";
+          $("nyTimerRow").classList.add("hidden");
+          return;
+        }
+        const totalSec = Math.floor(diff / 1000);
+        $("nyDays").textContent = pad(Math.floor(totalSec / 86400));
+        $("nyHrs").textContent  = pad(Math.floor((totalSec % 86400) / 3600));
+        $("nyMin").textContent  = pad(Math.floor((totalSec % 3600) / 60));
+        $("nySec").textContent  = pad(totalSec % 60);
+      }
+      tickNY();
+      setInterval(tickNY, 1000);
     })();
 
     ensureCoreIcons();
